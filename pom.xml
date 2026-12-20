@@ -296,12 +296,12 @@
                                         <limit>
                                             <counter>LINE</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.20</minimum>
+                                            <minimum>0.90</minimum>
                                         </limit>
                                         <limit>
                                             <counter>BRANCH</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.10</minimum>
+                                            <minimum>0.80</minimum>
                                         </limit>
                                     </limits>
                                 </rule>
@@ -321,6 +321,48 @@
                         </configuration>
                     </execution>
                 </executions>
+            </plugin>
+
+            <!-- Fase 10: mutation testing con PIT sobre las pruebas unitarias.
+                 Ejecutar: mvnw test-compile org.pitest:pitest-maven:mutationCoverage -->
+            <plugin>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-maven</artifactId>
+                <version>1.31.0</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-junit5-plugin</artifactId>
+                        <version>1.2.3</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <targetClasses>
+                        <param>org.springframework.samples.petclinic.rest.controller.*</param>
+                        <param>org.springframework.samples.petclinic.rest.advice.*</param>
+                        <param>org.springframework.samples.petclinic.service.ClinicServiceImpl</param>
+                        <param>org.springframework.samples.petclinic.service.UserServiceImpl</param>
+                        <param>org.springframework.samples.petclinic.mapper.*</param>
+                        <param>org.springframework.samples.petclinic.model.*</param>
+                        <param>org.springframework.samples.petclinic.util.*</param>
+                    </targetClasses>
+                    <targetTests>
+                        <param>*UnitTests</param>
+                        <param>org.springframework.samples.petclinic.mapper.PetclinicMapperTests</param>
+                        <param>org.springframework.samples.petclinic.model.OwnerBehaviorTests</param>
+                        <param>org.springframework.samples.petclinic.model.PetBehaviorTests</param>
+                        <param>org.springframework.samples.petclinic.rest.controller.BindingErrorsResponseTests</param>
+                        <param>org.springframework.samples.petclinic.rest.advice.ExceptionControllerAdviceTests</param>
+                        <param>org.springframework.samples.petclinic.util.CallMonitoringAspectTests</param>
+                    </targetTests>
+                    <outputFormats>
+                        <param>HTML</param>
+                        <param>XML</param>
+                    </outputFormats>
+                    <timestampedReports>false</timestampedReports>
+                    <threads>4</threads>
+                    <mutationThreshold>70</mutationThreshold>
+                </configuration>
             </plugin>
 
             <!-- Generación del informe HTML de tests en verify -->

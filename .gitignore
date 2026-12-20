@@ -24,3 +24,10 @@ springboot-petclinic-server/
 
 # newman reports
 ./src/test/postman/reports/
+
+# Resultados locales de escaneres y pipeline
+.sonar/
+.scannerwork/
+ci-logs/
+reports/
+frontend/

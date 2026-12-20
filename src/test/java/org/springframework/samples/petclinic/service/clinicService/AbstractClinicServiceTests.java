@@ -17,13 +17,20 @@ package org.springframework.samples.petclinic.service.clinicService;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.samples.petclinic.model.Owner;
+import org.springframework.samples.petclinic.model.Pet;
+import org.springframework.samples.petclinic.model.PetType;
+import org.springframework.samples.petclinic.model.Specialty;
 import org.springframework.samples.petclinic.model.Vet;
+import org.springframework.samples.petclinic.model.Visit;
 import org.springframework.samples.petclinic.service.ClinicService;
 import org.springframework.samples.petclinic.util.EntityUtils;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
+import java.time.LocalDate;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -110,6 +117,108 @@ abstract class AbstractClinicServiceTests {
             vet = null;
         }
         assertThat(vet).isNull();
+    }
+
+    @Test
+    @Transactional
+    void shouldCreateFindUpdateAndDeleteOwner() {
+        Owner owner = new Owner();
+        owner.setFirstName("Test");
+        owner.setLastName("CoverageOwner");
+        owner.setAddress("Main 1");
+        owner.setCity("Vic");
+        owner.setTelephone("1234567890");
+
+        clinicService.saveOwner(owner);
+        assertThat(owner.getId()).isNotNull();
+        assertThat(clinicService.findOwnerById(owner.getId()).getCity()).isEqualTo("Vic");
+        assertThat(clinicService.findOwnerByLastName("CoverageOwner"))
+            .extracting(Owner::getId).contains(owner.getId());
+        assertThat(clinicService.findAllOwners()).extracting(Owner::getId).contains(owner.getId());
+
+        owner.setCity("Girona");
+        clinicService.saveOwner(owner);
+        assertThat(clinicService.findOwnerById(owner.getId()).getCity()).isEqualTo("Girona");
+        clinicService.deleteOwner(owner);
+        assertThat(clinicService.findOwnerById(owner.getId())).isNull();
+    }
+
+    @Test
+    @Transactional
+    void shouldCreateAndUpdatePetAndManageVisit() {
+        Owner owner = new Owner();
+        owner.setFirstName("Test");
+        owner.setLastName("CoveragePet");
+        owner.setAddress("Main 1");
+        owner.setCity("Vic");
+        owner.setTelephone("1234567890");
+        clinicService.saveOwner(owner);
+        PetType type = clinicService.findPetTypes().iterator().next();
+        Pet pet = new Pet();
+        pet.setName("Milo");
+        pet.setBirthDate(LocalDate.of(2020, 5, 6));
+        pet.setOwner(owner);
+        pet.setType(type);
+        clinicService.savePet(pet);
+
+        assertThat(pet.getId()).isNotNull();
+        assertThat(clinicService.findPetById(pet.getId()).getName()).isEqualTo("Milo");
+        assertThat(clinicService.findAllPets()).extracting(Pet::getId).contains(pet.getId());
+        pet.setName("Max");
+        clinicService.savePet(pet);
+        assertThat(clinicService.findPetById(pet.getId()).getName()).isEqualTo("Max");
+
+        Visit visit = new Visit();
+        visit.setPet(pet);
+        visit.setDate(LocalDate.of(2026, 12, 20));
+        visit.setDescription("Check-up");
+        clinicService.saveVisit(visit);
+        assertThat(visit.getId()).isNotNull();
+        assertThat(clinicService.findVisitById(visit.getId()).getDescription()).isEqualTo("Check-up");
+        assertThat(clinicService.findVisitsByPetId(pet.getId())).extracting(Visit::getId).contains(visit.getId());
+        assertThat(clinicService.findAllVisits()).extracting(Visit::getId).contains(visit.getId());
+        visit.setDescription("Vaccination");
+        clinicService.saveVisit(visit);
+        assertThat(clinicService.findVisitById(visit.getId()).getDescription()).isEqualTo("Vaccination");
+        clinicService.deleteVisit(visit);
+        assertThat(clinicService.findVisitById(visit.getId())).isNull();
+
+    }
+
+    @Test
+    @Transactional
+    void shouldCreateFindUpdateAndDeletePetType() {
+        PetType type = new PetType();
+        type.setName("coverage-type");
+        clinicService.savePetType(type);
+
+        assertThat(type.getId()).isNotNull();
+        assertThat(clinicService.findPetTypeById(type.getId()).getName()).isEqualTo("coverage-type");
+        assertThat(clinicService.findAllPetTypes()).extracting(PetType::getId).contains(type.getId());
+        type.setName("coverage-updated");
+        clinicService.savePetType(type);
+        assertThat(clinicService.findPetTypeById(type.getId()).getName()).isEqualTo("coverage-updated");
+        clinicService.deletePetType(type);
+        assertThat(clinicService.findPetTypeById(type.getId())).isNull();
+    }
+
+    @Test
+    @Transactional
+    void shouldCreateFindUpdateAndDeleteSpecialty() {
+        Specialty specialty = new Specialty();
+        specialty.setName("coverage-specialty");
+        clinicService.saveSpecialty(specialty);
+
+        assertThat(specialty.getId()).isNotNull();
+        assertThat(clinicService.findSpecialtyById(specialty.getId()).getName()).isEqualTo("coverage-specialty");
+        assertThat(clinicService.findAllSpecialties()).extracting(Specialty::getId).contains(specialty.getId());
+        assertThat(clinicService.findSpecialtiesByNameIn(Set.of("coverage-specialty")))
+            .extracting(Specialty::getId).contains(specialty.getId());
+        specialty.setName("coverage-updated");
+        clinicService.saveSpecialty(specialty);
+        assertThat(clinicService.findSpecialtyById(specialty.getId()).getName()).isEqualTo("coverage-updated");
+        clinicService.deleteSpecialty(specialty);
+        assertThat(clinicService.findSpecialtyById(specialty.getId())).isNull();
     }
 
     void clearCache() {}

@@ -1,0 +1,159 @@
+{
+  "info": {
+    "name": "PetClinic REST - CRUD",
+    "description": "CRUD de propietarios, tipos de mascota y especialidades contra una instancia de pruebas aislada.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:9966/petclinic/api" }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": ["pm.test('Respuesta inferior a 3000 ms', () => pm.expect(pm.response.responseTime).to.be.below(3000));"]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Propietarios",
+      "item": [
+        {
+          "name": "Crear propietario",
+          "event": [{ "listen": "prerequest", "script": { "exec": ["pm.collectionVariables.unset('ownerId');"] } }, { "listen": "test", "script": { "exec": [
+            "pm.test('Creado', () => pm.response.to.have.status(201));",
+            "const owner = pm.response.json();",
+            "pm.test('Identificador y datos', () => { pm.expect(owner.id).to.be.a('number'); pm.expect(owner.firstName).to.eql('Prueba'); });",
+            "if (pm.response.code === 201 && Number.isInteger(owner.id) && owner.id > 0) { pm.collectionVariables.set('ownerId', owner.id); } else { pm.collectionVariables.unset('ownerId'); pm.execution.setNextRequest(null); }"
+          ] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"firstName\":\"Prueba\",\"lastName\":\"Continua\",\"address\":\"Calle Uno\",\"city\":\"Madrid\",\"telephone\":\"1234567890\"}" }, "url": "{{baseUrl}}/owners" }
+        },
+        {
+          "name": "Consultar propietario",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Encontrado', () => pm.response.to.have.status(200));",
+            "pm.test('Propietario persistido', () => { const body = pm.response.json(); pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('ownerId'))); pm.expect(body.city).to.eql('Madrid'); });"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/owners/{{ownerId}}" }
+        },
+        {
+          "name": "Actualizar propietario",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Actualizado', () => pm.response.to.have.status(204));"] } }],
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"firstName\":\"Prueba\",\"lastName\":\"Continua\",\"address\":\"Calle Dos\",\"city\":\"Valencia\",\"telephone\":\"1234567890\"}" }, "url": "{{baseUrl}}/owners/{{ownerId}}" }
+        },
+        {
+          "name": "Verificar propietario actualizado",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Encontrado', () => pm.response.to.have.status(200));",
+            "pm.test('Cambio persistido', () => pm.expect(pm.response.json().city).to.eql('Valencia'));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/owners/{{ownerId}}" }
+        },
+        {
+          "name": "Eliminar propietario",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Eliminado', () => pm.response.to.have.status(204));"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/owners/{{ownerId}}" }
+        },
+        {
+          "name": "Propietario eliminado no existe",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('No encontrado', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/owners/{{ownerId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Tipos de mascota",
+      "item": [
+        {
+          "name": "Crear tipo",
+          "event": [{ "listen": "prerequest", "script": { "exec": ["pm.collectionVariables.unset('typeId');"] } }, { "listen": "test", "script": { "exec": [
+            "pm.test('Creado', () => pm.response.to.have.status(201));",
+            "const type = pm.response.json();",
+            "pm.test('Identificador y datos', () => { pm.expect(type.id).to.be.a('number'); pm.expect(type.name).to.eql('TipoPrueba'); });",
+            "if (pm.response.code === 201 && Number.isInteger(type.id) && type.id > 0) { pm.collectionVariables.set('typeId', type.id); } else { pm.collectionVariables.unset('typeId'); pm.execution.setNextRequest(null); }"
+          ] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"TipoPrueba\"}" }, "url": "{{baseUrl}}/pettypes" }
+        },
+        {
+          "name": "Consultar tipo",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Encontrado', () => pm.response.to.have.status(200));",
+            "pm.test('Tipo persistido', () => { const body = pm.response.json(); pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('typeId'))); pm.expect(body.name).to.eql('TipoPrueba'); });"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/pettypes/{{typeId}}" }
+        },
+        {
+          "name": "Actualizar tipo",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Actualizado', () => pm.response.to.have.status(204));"] } }],
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"id\":{{typeId}},\"name\":\"TipoActualizado\"}" }, "url": "{{baseUrl}}/pettypes/{{typeId}}" }
+        },
+        {
+          "name": "Verificar tipo actualizado",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Encontrado', () => pm.response.to.have.status(200));",
+            "pm.test('Cambio persistido', () => pm.expect(pm.response.json().name).to.eql('TipoActualizado'));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/pettypes/{{typeId}}" }
+        },
+        {
+          "name": "Eliminar tipo",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Eliminado', () => pm.response.to.have.status(204));"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/pettypes/{{typeId}}" }
+        },
+        {
+          "name": "Tipo eliminado no existe",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('No encontrado', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/pettypes/{{typeId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Especialidades",
+      "item": [
+        {
+          "name": "Crear especialidad",
+          "event": [{ "listen": "prerequest", "script": { "exec": ["pm.collectionVariables.unset('specialtyId');"] } }, { "listen": "test", "script": { "exec": [
+            "pm.test('Creada', () => pm.response.to.have.status(201));",
+            "const specialty = pm.response.json();",
+            "pm.test('Identificador y datos', () => { pm.expect(specialty.id).to.be.a('number'); pm.expect(specialty.name).to.eql('EspecialidadPrueba'); });",
+            "if (pm.response.code === 201 && Number.isInteger(specialty.id) && specialty.id > 0) { pm.collectionVariables.set('specialtyId', specialty.id); } else { pm.collectionVariables.unset('specialtyId'); pm.execution.setNextRequest(null); }"
+          ] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"EspecialidadPrueba\"}" }, "url": "{{baseUrl}}/specialties" }
+        },
+        {
+          "name": "Consultar especialidad",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Encontrada', () => pm.response.to.have.status(200));",
+            "pm.test('Especialidad persistida', () => { const body = pm.response.json(); pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('specialtyId'))); pm.expect(body.name).to.eql('EspecialidadPrueba'); });"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/specialties/{{specialtyId}}" }
+        },
+        {
+          "name": "Actualizar especialidad",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Actualizada', () => pm.response.to.have.status(204));"] } }],
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"id\":{{specialtyId}},\"name\":\"EspecialidadActualizada\"}" }, "url": "{{baseUrl}}/specialties/{{specialtyId}}" }
+        },
+        {
+          "name": "Verificar especialidad actualizada",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Encontrada', () => pm.response.to.have.status(200));",
+            "pm.test('Cambio persistido', () => pm.expect(pm.response.json().name).to.eql('EspecialidadActualizada'));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/specialties/{{specialtyId}}" }
+        },
+        {
+          "name": "Eliminar especialidad",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Eliminada', () => pm.response.to.have.status(204));"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/specialties/{{specialtyId}}" }
+        },
+        {
+          "name": "Especialidad eliminada no existe",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('No encontrada', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/specialties/{{specialtyId}}" }
+        }
+      ]
+    }
+  ]
+}

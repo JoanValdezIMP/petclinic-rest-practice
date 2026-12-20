@@ -1,0 +1,14 @@
+{
+  "name": "petclinic-qe-tests",
+  "private": true,
+  "description": "Herramientas de prueba de la practica: Newman (API) y Playwright (smoke E2E).",
+  "scripts": {
+    "api": "newman run api/petclinic.postman_collection.json -e api/jenkins.postman_environment.json -r cli,htmlextra --reporter-htmlextra-export reports/newman-report.html --timeout-request 10000",
+    "e2e": "playwright test --config e2e/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "newman": "6.2.3",
+    "newman-reporter-htmlextra": "1.23.1"
+  }
+}
