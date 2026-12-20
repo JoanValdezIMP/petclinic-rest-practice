@@ -12,6 +12,9 @@ param(
     [int] $MaxDiffChars = 60000
 )
 $ErrorActionPreference = 'Stop'
+# PowerShell 5.1 envia y lee los procesos nativos en ASCII por defecto: forzar UTF-8.
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+[Console]::OutputEncoding = $OutputEncoding
 $outDir = Join-Path $env:WORKSPACE 'reports\ai'
 New-Item -ItemType Directory -Force $outDir | Out-Null
 
@@ -95,7 +98,7 @@ switch ($Agent) {
     'gemini' {
         $env:GEMINI_API_KEY = $env:AI_API_KEY
         $cli = Join-Path $env:AI_CLI_DIR 'gemini.cmd'
-        Get-Content $promptFile -Raw | & $cli -p 'Sigue las instrucciones recibidas por la entrada estandar.' --output-format text |
+        Get-Content $promptFile -Raw | & $cli -p 'Sigue las instrucciones recibidas por la entrada estandar.' --approval-mode plan --output-format text |
             Set-Content -Path $report -Encoding utf8
     }
     'claude' {
