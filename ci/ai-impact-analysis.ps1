@@ -94,20 +94,32 @@ Set-Content -Path $promptFile -Value $prompt -Encoding utf8
 $report = Join-Path $outDir 'ai-impact-analysis.md'
 
 # 3. Invocacion headless. La clave se pasa por variable de entorno, no por argumentos.
+#    Los avisos del agente (stderr) van a un log aparte: en PowerShell 5.1 una linea en
+#    stderr de un proceso nativo se convierte en error y abortaria el script.
+$agentLog = Join-Path $outDir 'agent-stderr.log'
+$ErrorActionPreference = 'Continue'
 switch ($Agent) {
     'gemini' {
         $env:GEMINI_API_KEY = $env:AI_API_KEY
+        # Gemini CLI solo se ejecuta en headless dentro de carpetas de confianza. El workspace
+        # es el checkout del propio pipeline y el modo plan es de solo lectura.
+        $env:GEMINI_CLI_TRUST_WORKSPACE = 'true'
         $cli = Join-Path $env:AI_CLI_DIR 'gemini.cmd'
-        Get-Content $promptFile -Raw | & $cli -p 'Sigue las instrucciones recibidas por la entrada estandar.' --approval-mode plan --output-format text |
+        Get-Content $promptFile -Raw | & $cli -p 'Sigue las instrucciones recibidas por la entrada estandar.' --approval-mode plan --output-format text 2> $agentLog |
             Set-Content -Path $report -Encoding utf8
     }
     'claude' {
         $env:ANTHROPIC_API_KEY = $env:AI_API_KEY
         $cli = Join-Path $env:AI_CLI_DIR 'claude.cmd'
-        Get-Content $promptFile -Raw | & $cli -p --output-format text --disallowedTools 'Bash,Edit,Write' |
+        Get-Content $promptFile -Raw | & $cli -p --output-format text --disallowedTools 'Bash,Edit,Write' 2> $agentLog |
             Set-Content -Path $report -Encoding utf8
     }
 }
-if ($LASTEXITCODE -ne 0) { throw "El agente $Agent termino con codigo $LASTEXITCODE." }
+$exitCode = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+if ($exitCode -ne 0) {
+    Get-Content $agentLog -Tail 20 -ErrorAction SilentlyContinue
+    throw "El agente $Agent termino con codigo $exitCode."
+}
 if (-not (Test-Path $report) -or (Get-Item $report).Length -eq 0) { throw 'El agente no genero informe.' }
 Write-Host "Informe IA generado: $report"
