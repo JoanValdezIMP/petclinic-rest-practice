@@ -93,8 +93,8 @@ pipeline {
                     $jar = Get-ChildItem target\\*.jar | Where-Object { $_.Name -notlike '*plain*' } | Select-Object -First 1
                     if (-not $jar) { throw 'No se encontro el JAR del backend.' }
                     $java = Join-Path $env:JAVA_HOME 'bin\\java.exe'
-                    & .\\ci\\start-service.ps1 -Name backend -FilePath $java `
-                        -Arguments @('-jar', "`"$($jar.FullName)`"") `
+                    & .\\ci\\start-service.ps1 -Name backend `
+                        -Command "`"$java`" -jar `"$($jar.FullName)`"" `
                         -HealthUrl "$env:BACKEND_URL/actuator/health" -TimeoutSeconds 180
                 '''
             }
@@ -127,10 +127,10 @@ pipeline {
                         call npm ci --no-audit --no-fund
                     '''
                     powershell '''
-                        $env:PATH = "$env:NODE18_HOME;$env:PATH"
+                        # El proceso WMI no hereda el PATH del paso: se antepone Node 18 en el comando.
                         $ng = Join-Path (Get-Location) 'node_modules\\.bin\\ng.cmd'
-                        & ..\\ci\\start-service.ps1 -Name frontend -FilePath $env:ComSpec `
-                            -Arguments @('/c', "`"$ng`" serve --port 4200 --host 127.0.0.1") `
+                        & ..\\ci\\start-service.ps1 -Name frontend `
+                            -Command "set `"PATH=$env:NODE18_HOME;%PATH%`" && `"$ng`" serve --port 4200 --host 127.0.0.1" `
                             -HealthUrl "$env:FRONTEND_URL/" -TimeoutSeconds 300
                     '''
                 }
