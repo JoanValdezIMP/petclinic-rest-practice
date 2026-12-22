@@ -1,0 +1,8 @@
+<testsuites id="" name="" tests="2" failures="0" skipped="0" errors="0" time="2.618847">
+<testsuite name="smoke.spec.ts" timestamp="2026-12-20T18:52:14.997Z" hostname="chromium" tests="2" failures="0" skipped="0" time="1.678" errors="0">
+<testcase name="la pagina principal de PetClinic carga" classname="smoke.spec.ts" time="0.733">
+</testcase>
+<testcase name="la busqueda de propietarios muestra datos del backend" classname="smoke.spec.ts" time="0.945">
+</testcase>
+</testsuite>
+</testsuites>
