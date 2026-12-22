@@ -9,7 +9,9 @@
 #>
 param(
     [ValidateSet('gemini', 'claude')] [string] $Agent = 'gemini',
-    [int] $MaxDiffChars = 60000
+    [int] $MaxDiffChars = 120000,
+    # Commit, tag o rama base. Vacio: ultimo build correcto (o commit anterior).
+    [string] $BaseRef = ''
 )
 $ErrorActionPreference = 'Stop'
 # PowerShell 5.1 envia y lee los procesos nativos en ASCII por defecto: forzar UTF-8.
@@ -18,11 +20,18 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $outDir = Join-Path $env:WORKSPACE 'reports\ai'
 New-Item -ItemType Directory -Force $outDir | Out-Null
 
-# 1. Rango de cambios: ultimo build correcto si Jenkins lo conoce; si no, el commit anterior.
-$base = $env:GIT_PREVIOUS_SUCCESSFUL_COMMIT
+# 1. Rango de cambios: base indicada; si no, ultimo build correcto; si no, el commit anterior.
+$base = $null
+if ($BaseRef) {
+    if ($BaseRef -notmatch '^[\w./-]+$') { throw "BaseRef no valido: $BaseRef" }
+    $base = (git rev-parse --verify --quiet "$BaseRef^{commit}")
+    if (-not $base) { throw "BaseRef '$BaseRef' no existe en el repositorio clonado." }
+}
+if (-not $base) { $base = $env:GIT_PREVIOUS_SUCCESSFUL_COMMIT }
 if (-not $base) { $base = (git rev-parse HEAD~1 2>$null) }
 if (-not $base) { $base = (git rev-list --max-parents=0 HEAD | Select-Object -First 1) }
 $range = "$base..HEAD"
+Write-Host "Rango analizado: $range"
 $files = (git diff --name-status $range) -join "`n"
 $diff = (git diff --unified=3 $range -- . ':(exclude)*.json' ':(exclude)docs/**') -join "`n"
 if ($diff.Length -gt $MaxDiffChars) {
@@ -43,7 +52,10 @@ if (Test-Path target\pit-reports\mutations.xml) {
     [xml]$m = Get-Content target\pit-reports\mutations.xml
     $all = @($m.mutations.mutation)
     $killed = @($all | Where-Object { $_.status -in 'KILLED', 'TIMED_OUT' }).Count
-    $summary += "PIT: $killed/$($all.Count) mutantes eliminados"
+    $survived = @($all | Where-Object { $_.status -eq 'SURVIVED' }).Count
+    $noCov = @($all | Where-Object { $_.status -eq 'NO_COVERAGE' }).Count
+    $summary += "PIT: $($all.Count) mutantes; $killed eliminados, $survived supervivientes (cubiertos por tests pero no detectados), $noCov sin cobertura (ningun test los ejecuta)"
+    $summary += "Primeros supervivientes:"
     $survivors = $all | Where-Object { $_.status -eq 'SURVIVED' } | Select-Object -First 15 |
         ForEach-Object { "  - $($_.mutatedClass).$($_.mutatedMethod) linea $($_.lineNumber): $($_.description)" }
     $summary += $survivors

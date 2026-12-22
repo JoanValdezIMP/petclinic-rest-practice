@@ -21,6 +21,8 @@ pipeline {
             description: 'Envia el diff y un resumen de resultados al agente IA externo elegido. Activar solo si se acepta compartir ese codigo con el proveedor.')
         choice(name: 'AI_AGENT', choices: ['gemini', 'claude'],
             description: 'CLI del agente IA en modo headless.')
+        string(name: 'AI_BASE_REF', defaultValue: '', trim: true,
+            description: 'Commit base del analisis IA. Vacio: cambios desde el ultimo build correcto. 3517691 = proyecto original, antes de la practica.')
     }
 
     options {
@@ -149,7 +151,7 @@ pipeline {
             when { expression { params.RUN_AI_ANALYSIS } }
             steps {
                 withCredentials([string(credentialsId: 'ai-agent-api-key', variable: 'AI_API_KEY')]) {
-                    powershell '.\\ci\\ai-impact-analysis.ps1 -Agent $env:AI_AGENT'
+                    powershell '.\\ci\\ai-impact-analysis.ps1 -Agent $env:AI_AGENT -BaseRef "$env:AI_BASE_REF"'
                 }
             }
         }
